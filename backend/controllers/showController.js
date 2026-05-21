@@ -1,5 +1,5 @@
-import axios from "axios"
-import Movie from "../models/movie.js";
+import axios from "axios";
+import Movie from "../models/Movie.js";
 import Show from "../models/Show.js";
 
 
@@ -10,10 +10,14 @@ export const getNowPlayingMovies=async(req,res)=>{
           headers:{Authorization:`Bearer ${process.env.TMDB_API_KEY}`}  
         })
 
-        const movies=data.results;
+        const movies=data.results.map(movie => ({
+            ...movie,
+            poster_path: movie.poster_path ? `https://image.tmdb.org/t/p/original${movie.poster_path}` : "",
+            backdrop_path: movie.backdrop_path ? `https://image.tmdb.org/t/p/original${movie.backdrop_path}` : ""
+        }));
         res.json({success:true,movies:movies})
     }catch(error){
-        console.log(error);
+        console.error(error);
         res.json({success:false,message:error.message})
     }
 }
@@ -22,8 +26,8 @@ export const getNowPlayingMovies=async(req,res)=>{
 
 export const addShow=async (req,res)=>{
     try{
-        const {movieId,showsInput,showPrice}=req.body;
-        let movie=await Movie.findById(movieId)
+        const {movieId ,showsInput,showPrice}=req.body;
+        let movie=await Movie.findById(movieId);
 
         if(!movie){
             //Fetch movie details and credits from TMDB API
@@ -37,14 +41,19 @@ export const addShow=async (req,res)=>{
             const movieApiData=movieDetailsResponse.data;
             const movieCreditsData=movieCreditsResponse.data;
 
+            console.log(movieApiData)
+
             const movieDetails={
                 _id:movieId,
                 title:movieApiData.title,
-                overview:movieApiData.overflow,
-                poster_path:movieApiData.poster_path,
-                backdrop_path:movieApiData.backdrop_path,
+                overview:movieApiData.overview,
+                poster_path: `https://image.tmdb.org/t/p/original${movieApiData.poster_path}`,
+                backdrop_path: `https://image.tmdb.org/t/p/original${movieApiData.backdrop_path}`,
                 genres:movieApiData.genres,
-                casts:movieApiData.casts,
+                casts: (movieCreditsData.cast || []).map(c => ({
+                    name: c.name,
+                    profile_path: c.profile_path ? `https://image.tmdb.org/t/p/original${c.profile_path}` : ""
+                })),
                 release_date:movieApiData.release_date,
                 original_language:movieApiData.original_language,
                 tagline:movieApiData.tagline || "",

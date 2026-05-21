@@ -1,6 +1,7 @@
-import React, { use, useEffect, useState } from 'react'
+import React, { use, useEffect, useState, useContext } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { assets, dummyDateTimeData, dummyShowsData } from '../assets/assets'
+import { AppContext } from '../context/AppContext'
 import Loading from '../components/Loading'
 import { ArrowRightIcon, ClockIcon } from 'lucide-react'
 import isoTimeFormat from '../lib/isoTimeFormat'
@@ -16,6 +17,8 @@ const SeatLayout = () => {
   const [selectedSeats,setSelectedSeats]=useState([])
   const [selectedTime,setSelectedTime]=useState(null)
   const [show,setShow]=useState(null)
+  const [isProcessing, setIsProcessing] = useState(false)
+  const { backendUrl, getToken, openPaymentModal, user } = useContext(AppContext)
 
   const navigate=useNavigate()
 
@@ -63,6 +66,48 @@ const SeatLayout = () => {
     getShow()
   },[])
 
+  const handleCheckout = async () => {
+    if (!selectedTime) return toast.error("Please select a timing");
+    if (selectedSeats.length === 0) return toast.error("Please select at least one seat");
+    if (!user) return toast.error("Please login to book tickets");
+
+    setIsProcessing(true);
+    try {
+      const token = await getToken();
+      const amount = selectedSeats.length * 15; // Assume $15 per seat for simulation
+      const response = await fetch(`${backendUrl}/api/booking/create`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          showId: selectedTime.showId,
+          bookedSeats: selectedSeats,
+          amount
+        })
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        navigate("/my-bookings");
+        openPaymentModal(data.booking);
+      } else {
+        toast.error(data.message || "Failed to create booking");
+        // Fallback for simulation
+        navigate("/my-bookings");
+        openPaymentModal({ _id: 'dummy123', amount });
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error("Error creating booking. Simulating payment...");
+      const amount = selectedSeats.length * 15;
+      navigate("/my-bookings");
+      openPaymentModal({ _id: 'dummy123', amount });
+    }
+    setIsProcessing(false);
+  }
+
 
 
   return (
@@ -107,9 +152,9 @@ const SeatLayout = () => {
           ))}
         </div>
         </div>
-        <button onClick={()=>navigate("/my-bookings")} className='flex items-center gap-1 mt-20 px-10 py-3 text-sm
+        <button onClick={handleCheckout} disabled={isProcessing} className='flex items-center gap-1 mt-20 px-10 py-3 text-sm
         bg-primary hover:bg-primary-dull transition rounded-full font-medium cursor-pointer
-        active:scale-95'>Proceed to Checkout
+        active:scale-95'>{isProcessing ? "Processing..." : "Proceed to Checkout"}
          <ArrowRightIcon strokeWidth={3} className='w-4 h-4'/>
          </button>
       </div>

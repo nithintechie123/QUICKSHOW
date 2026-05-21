@@ -12,6 +12,7 @@ import Favorite from './pages/Favorite'
 import Footer from './components/Footer'
 
 import {Toaster} from "react-hot-toast"
+import PaymentModal from './components/PaymentModal'
 import Layout from './pages/admin/Layout'
 import Dashboard from './pages/admin/Dashboard'
 import ListShows from './pages/admin/ListShows'
@@ -24,6 +25,7 @@ const App = () => {
   return (
     <>
     <Toaster/>
+    <PaymentModal/>
     {!isAdminRoute && <Navbar/>}
     <Routes>
       <Route path="/" element={<Home/>}/>

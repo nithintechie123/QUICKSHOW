@@ -193,31 +193,69 @@ export const dummyShowsData = [
         "vote_average": 7.443,
         "vote_count": 23569,
         "runtime": 127,
+    },
+    {
+        "_id": "693134",
+        "id": 693134,
+        "title": "Dune: Part Two",
+        "overview": "Follow the mythic journey of Paul Atreides as he unites with Chani and the Fremen while on a warpath of revenge against the conspirators who destroyed his family.",
+        "poster_path": "https://image.tmdb.org/t/p/original/1pdfLvkbY9ohJlCjQH2TFq7w2gX.jpg",
+        "backdrop_path": "https://image.tmdb.org/t/p/original/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg",
+        "genres": [
+            { "id": 878, "name": "Science Fiction" },
+            { "id": 12, "name": "Adventure" }
+        ],
+        "casts": dummyCastsData,
+        "release_date": "2024-02-27",
+        "original_language": "en",
+        "tagline": "Long live the fighters.",
+        "vote_average": 8.1,
+        "vote_count": 31250,
+        "runtime": 167,
+    },
+    {
+        "_id": "533535",
+        "id": 533535,
+        "title": "Deadpool & Wolverine",
+        "overview": "A listless Wade Wilson toils away in civilian life with his days as the morally flexible mercenary, Deadpool, behind him. But when his homeworld faces an existential threat, Wade must reluctantly suit-up again with an even more reluctant Wolverine.",
+        "poster_path": "https://image.tmdb.org/t/p/original/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg",
+        "backdrop_path": "https://image.tmdb.org/t/p/original/yDHYTfA3R0jFYba16ZAKpoepjH0.jpg",
+        "genres": [
+            { "id": 28, "name": "Action" },
+            { "id": 35, "name": "Comedy" },
+            { "id": 878, "name": "Science Fiction" }
+        ],
+        "casts": dummyCastsData,
+        "release_date": "2024-07-24",
+        "original_language": "en",
+        "tagline": "Come together.",
+        "vote_average": 7.8,
+        "vote_count": 28400,
+        "runtime": 128,
     }
 ]
 
-export const dummyDateTimeData = {
-    "2025-07-24": [
-        { "time": "2025-07-24T01:00:00.000Z", "showId": "68395b407f6329be2bb45bd1" },
-        { "time": "2025-07-24T03:00:00.000Z", "showId": "68395b407f6329be2bb45bd2" },
-        { "time": "2025-07-24T05:00:00.000Z", "showId": "68395b407f6329be2bb45bd3" }
-    ],
-    "2025-07-25": [
-        { "time": "2025-07-25T01:00:00.000Z", "showId": "68395b407f6329be2bb45bd4" },
-        { "time": "2025-07-25T03:00:00.000Z", "showId": "68395b407f6329be2bb45bd5" },
-        { "time": "2025-07-25T05:00:00.000Z", "showId": "68395b407f6329be2bb45bd6" }
-    ],
-    "2025-07-26": [
-        { "time": "2025-07-26T01:00:00.000Z", "showId": "68395b407f6329be2bb45bd7" },
-        { "time": "2025-07-26T03:00:00.000Z", "showId": "68395b407f6329be2bb45bd8" },
-        { "time": "2025-07-26T05:00:00.000Z", "showId": "68395b407f6329be2bb45bd9" }
-    ],
-    "2025-07-27": [
-        { "time": "2025-07-27T01:00:00.000Z", "showId": "68395b407f6329be2bb45bda" },
-        { "time": "2025-07-27T03:00:00.000Z", "showId": "68395b407f6329be2bb45bdb" },
-        { "time": "2025-07-27T05:00:00.000Z", "showId": "68395b407f6329be2bb45bdc" }
-    ]
-}
+const generateDynamicDates = () => {
+    const dates = {};
+    const today = new Date();
+    
+    for (let i = 0; i < 4; i++) {
+        const currentDate = new Date(today);
+        currentDate.setDate(today.getDate() + i);
+        
+        // Format as YYYY-MM-DD
+        const dateString = currentDate.toISOString().split('T')[0];
+        
+        dates[dateString] = [
+            { "time": `${dateString}T13:00:00.000Z`, "showId": `dyn_show_${i}_1` },
+            { "time": `${dateString}T16:30:00.000Z`, "showId": `dyn_show_${i}_2` },
+            { "time": `${dateString}T20:00:00.000Z`, "showId": `dyn_show_${i}_3` }
+        ];
+    }
+    return dates;
+};
+
+export const dummyDateTimeData = generateDynamicDates();
 
 export const dummyDashboardData = {
     "totalBookings": 14,
