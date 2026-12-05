@@ -1,11 +1,17 @@
 import express from "express";
-import { createBooking, confirmPayment, getUserBookings } from "../controllers/bookingController.js";
-import { requireAuth } from '@clerk/express'; // clerk middleware for protected routes
+import {
+    cancelBooking,
+    confirmPayment,
+    createBooking,
+    getUserBookings
+} from "../controllers/bookingController.js";
+import { protectUser } from "../middleware/auth.js";
 
 const bookingRouter = express.Router();
 
-bookingRouter.post("/create", requireAuth(), createBooking);
-bookingRouter.post("/pay", requireAuth(), confirmPayment);
-bookingRouter.get("/user", requireAuth(), getUserBookings);
+bookingRouter.post("/create", protectUser, createBooking);
+bookingRouter.post("/pay", protectUser, confirmPayment);
+bookingRouter.delete("/:bookingId", protectUser, cancelBooking);
+bookingRouter.get("/user", protectUser, getUserBookings);
 
 export default bookingRouter;

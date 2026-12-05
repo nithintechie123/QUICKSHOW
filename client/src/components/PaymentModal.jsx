@@ -1,10 +1,19 @@
 import React, { useState, useContext } from 'react';
 import { XIcon, CheckCircleIcon, CreditCardIcon, QrCodeIcon } from 'lucide-react';
-import { AppContext } from '../context/AppContext';
+import { AppContext } from '../context/context';
 import toast from 'react-hot-toast';
 
 const PaymentModal = () => {
-    const { isPaymentModalOpen, closePaymentModal, currentBookingForPayment, backendUrl, getToken, fetchUserBookings } = useContext(AppContext);
+    const {
+        isPaymentModalOpen,
+        closePaymentModal,
+        currentBookingForPayment,
+        backendUrl,
+        currency,
+        getToken,
+        fetchUserBookings
+    } = useContext(AppContext);
+
     const [activeTab, setActiveTab] = useState('card');
     const [cardNumber, setCardNumber] = useState('');
     const [expiry, setExpiry] = useState('');
@@ -15,14 +24,44 @@ const PaymentModal = () => {
 
     if (!isPaymentModalOpen) return null;
 
+    const resetAndClose = () => {
+        setCardNumber('');
+        setExpiry('');
+        setCvv('');
+        setName('');
+        setIsProcessing(false);
+        setIsSuccess(false);
+        closePaymentModal();
+    };
+
+    const validateCardInputs = () => {
+        const digits = cardNumber.replace(/\s+/g, '');
+        if (!/^\d{16}$/.test(digits)) {
+            toast.error('Please enter a valid 16-digit card number');
+            return false;
+        }
+        if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry)) {
+            toast.error('Please enter expiry in MM/YY format');
+            return false;
+        }
+        if (!/^\d{3,4}$/.test(cvv)) {
+            toast.error('Please enter a valid CVV');
+            return false;
+        }
+        if (!name.trim()) {
+            toast.error('Please enter cardholder name');
+            return false;
+        }
+        return true;
+    };
+
     const handlePayment = async () => {
         if (!currentBookingForPayment) return;
+        if (activeTab === 'card' && !validateCardInputs()) return;
+
         setIsProcessing(true);
-        
+
         try {
-            // Simulate processing delay
-            await new Promise(resolve => setTimeout(resolve, 2000));
-            
             const token = await getToken();
             const response = await fetch(`${backendUrl}/api/booking/pay`, {
                 method: 'POST',
@@ -30,39 +69,55 @@ const PaymentModal = () => {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`
                 },
-                body: JSON.stringify({ bookingId: currentBookingForPayment._id })
+                body: JSON.stringify({
+                    bookingId: currentBookingForPayment._id,
+                    paymentMethod: activeTab
+                })
             });
-            
+
             const data = await response.json();
-            
+
             if (data.success) {
                 setIsProcessing(false);
                 setIsSuccess(true);
                 toast.success('Payment Successful!');
-                fetchUserBookings(); // Refresh bookings
+                await fetchUserBookings();
                 setTimeout(() => {
-                    closePaymentModal();
-                    setIsSuccess(false);
-                }, 2000);
+                    resetAndClose();
+                }, 1500);
             } else {
                 setIsProcessing(false);
                 toast.error(data.message || 'Payment Failed');
             }
         } catch (error) {
+            console.error('Payment error:', error);
             setIsProcessing(false);
             toast.error('An error occurred during payment');
         }
     };
 
+    const formatCardNumber = (value) => {
+        const digits = value.replace(/\D/g, '').slice(0, 16);
+        return digits.replace(/(.{4})/g, '$1 ').trim();
+    };
+
+    const formatExpiry = (value) => {
+        const digits = value.replace(/\D/g, '').slice(0, 4);
+        if (digits.length >= 3) {
+            return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+        }
+        return digits;
+    };
+
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity">
             <div className="relative w-full max-w-md bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl p-6 overflow-hidden">
-                <button onClick={closePaymentModal} className="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <button onClick={resetAndClose} className="absolute top-4 right-4 text-gray-400 hover:text-white cursor-pointer">
                     <XIcon className="w-6 h-6" />
                 </button>
-                
+
                 <h2 className="text-2xl font-semibold mb-6">Complete Payment</h2>
-                
+
                 {isSuccess ? (
                     <div className="flex flex-col items-center justify-center py-10">
                         <CheckCircleIcon className="w-20 h-20 text-green-500 mb-4 animate-bounce" />
@@ -74,18 +129,18 @@ const PaymentModal = () => {
                         <div className="flex gap-4 mb-6">
                             <button
                                 onClick={() => setActiveTab('card')}
-                                className={`flex-1 py-2 flex justify-center items-center gap-2 rounded-lg font-medium transition ${activeTab === 'card' ? 'bg-primary text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}
+                                className={`flex-1 py-2 flex justify-center items-center gap-2 rounded-lg font-medium transition cursor-pointer ${activeTab === 'card' ? 'bg-primary text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}
                             >
                                 <CreditCardIcon className="w-5 h-5" /> Card
                             </button>
                             <button
                                 onClick={() => setActiveTab('upi')}
-                                className={`flex-1 py-2 flex justify-center items-center gap-2 rounded-lg font-medium transition ${activeTab === 'upi' ? 'bg-primary text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}
+                                className={`flex-1 py-2 flex justify-center items-center gap-2 rounded-lg font-medium transition cursor-pointer ${activeTab === 'upi' ? 'bg-primary text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}
                             >
                                 <QrCodeIcon className="w-5 h-5" /> UPI
                             </button>
                         </div>
-                        
+
                         {activeTab === 'card' ? (
                             <div className="space-y-4">
                                 <div className="h-40 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl p-4 flex flex-col justify-between shadow-lg relative overflow-hidden">
@@ -101,26 +156,26 @@ const PaymentModal = () => {
                                 <input
                                     type="text"
                                     placeholder="Card Number"
-                                    maxLength="19"
+                                    maxLength={19}
                                     value={cardNumber}
-                                    onChange={(e) => setCardNumber(e.target.value.replace(/\W/gi, '').replace(/(.{4})/g, '$1 '))}
+                                    onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
                                     className="w-full bg-gray-800 border border-gray-700 rounded p-3 text-white focus:outline-none focus:border-primary"
                                 />
                                 <div className="flex gap-4">
                                     <input
                                         type="text"
                                         placeholder="MM/YY"
-                                        maxLength="5"
+                                        maxLength={5}
                                         value={expiry}
-                                        onChange={(e) => setExpiry(e.target.value)}
+                                        onChange={(e) => setExpiry(formatExpiry(e.target.value))}
                                         className="w-1/2 bg-gray-800 border border-gray-700 rounded p-3 text-white focus:outline-none focus:border-primary"
                                     />
                                     <input
                                         type="password"
                                         placeholder="CVV"
-                                        maxLength="3"
+                                        maxLength={4}
                                         value={cvv}
-                                        onChange={(e) => setCvv(e.target.value)}
+                                        onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
                                         className="w-1/2 bg-gray-800 border border-gray-700 rounded p-3 text-white focus:outline-none focus:border-primary"
                                     />
                                 </div>
@@ -140,16 +195,16 @@ const PaymentModal = () => {
                                 <p className="text-gray-400 text-sm">Scan with any UPI app</p>
                             </div>
                         )}
-                        
+
                         <div className="mt-8 flex justify-between items-center">
                             <div>
                                 <p className="text-gray-400 text-sm">Amount to pay</p>
-                                <p className="text-2xl font-bold">${currentBookingForPayment?.amount}</p>
+                                <p className="text-2xl font-bold">{currency}{currentBookingForPayment?.amount}</p>
                             </div>
                             <button
                                 onClick={handlePayment}
                                 disabled={isProcessing}
-                                className={`px-8 py-3 rounded-lg font-medium transition ${isProcessing ? 'bg-gray-600 text-gray-300' : 'bg-primary text-white hover:bg-primary-dull'}`}
+                                className={`px-8 py-3 rounded-lg font-medium transition cursor-pointer ${isProcessing ? 'bg-gray-600 text-gray-300' : 'bg-primary text-white hover:bg-primary-dull'}`}
                             >
                                 {isProcessing ? 'Processing...' : 'Pay Now'}
                             </button>
